@@ -7,25 +7,25 @@ contract Auction {
     // ==========================================
 
     // Endereço do contrato Factory que instanciou este leilão (para controle de acesso)
-    address factory;
+    address public factory;
 
     // Endereço pagável (address payable) do vendedor que receberá o valor final
-    address seller;
+    address public seller;
     
     // String pública com o nome/descrição do item leiloado
     string public itemName;
 
     // Timestamp (uint256) que marca o encerramento do leilão
-    uint256 auctionEnd;
+    uint256 public endTime;
 
     // Endereço do licitante vencedor atual (highestBidder)
-    address highestBider;
+    address public highestBidder;
 
     // Valor do maior lance atual (highestBid) - inicializado com o preço mínimo
-    uint256 highestBid;
+    uint256 public highestBid;
 
     // Flag booleana (ended) para garantir que o encerramento ocorra apenas uma vez
-    bool ended;
+    bool public ended;
 
 
     // ==========================================
@@ -34,11 +34,11 @@ contract Auction {
 
     // Evento emitido sempre que um novo lance válido supera o atual
     // Deve conter: endereço do novo licitante líder e o valor do lance
-    event switchHighestBid(address indexed highestBider, uint indexed highestBid);
+    event switchHighestBid(address indexed highestBidder, uint indexed highestBid);
 
     // Evento emitido quando o leilão é finalizado
     // Deve conter: endereço do vencedor final e o valor arrematado
-    event endingAuction(address indexed highestBider, uint indexed highestBid);
+    event auctionEnded(address indexed highestBidder, uint indexed highestBid);
     // ==========================================
     // MODIFIERS (Requisito 2)
     // ==========================================
@@ -52,13 +52,13 @@ contract Auction {
     // Modifier para permitir lances apenas enquanto o tempo não expirou
     // Ex: modifier onlyBeforeEnd() -> require(block.timestamp < endTime, "...")
     modifier onlyBeforeEnd(){
-        require(block.timestamp < auctionEnd, "Somente aceitos lances antes do horario de encerramento do leilao.");
+        require(block.timestamp < endTime, "Somente aceitos lances antes do horario de encerramento do leilao.");
         _;
     }
     // Modifier para permitir ações (como encerrar) apenas após o término do prazo
     // Ex: modifier onlyAfterEnd() -> require(block.timestamp >= endTime, "...")
     modifier onlyAfterEnd(){
-        require(block.timestamp >= auctionEnd, "Somente permitido  encerrar o leilao apos o horario de encerramento dele.");
+        require(block.timestamp >= endTime, "Somente permitido  encerrar o leilao apos o horario de encerramento dele.");
         _;
     }
 
@@ -86,7 +86,7 @@ contract Auction {
         factory = msg.sender;
         seller = _seller;
         itemName = _itemName;
-        auctionEnd = (block.timestamp + (_durationInMinutes * 1 minutes)); 
+        endTime = (block.timestamp + (_durationInMinutes * 1 minutes)); 
     }
 
     /**
@@ -98,7 +98,19 @@ contract Auction {
      * 4. Atualizar highestBidder com msg.sender e highestBid com msg.value
      * 5. Emitir o evento HighestBidIncreased
      */
-    // function bid() external payable
+     function bid(address seller) external payable onlyBeforeEnd higherBid{
+        require(msg.sender!= seller, "Quem vende um produto se torna incapaz dar lances no mesmo.");
+
+        address previousHighestBidder = highestBidder;
+        uint256 previousHighestBid = highestBid;
+        if(highestBidder != address(0)){
+            (bool success, ) = payable( previousHighestBidder).call{value: previousHighestBid}("");
+             require(success, "Falha ao transferir fundos para o antigo highest bidder");
+        }
+        highestBidder = msg.sender;
+        highestBid = msg.value;
+        emit switchHighestBid(msg.sender, msg.value);
+     }
 
     /**
      * @dev Finaliza o leilão e transfere os fundos ao vendedor (chamada pelo Factory)
@@ -109,12 +121,21 @@ contract Auction {
      * 4. Se houve algum lance vencedor (highestBidder != address(0)), transferir o highestBid para o seller
      * 5. Emitir o evento AuctionEnded
      */
-    // function endAuction() external
+    function endAuction() external onlyFactory onlyAfterEnd(){
+        require(!ended);
+        ended = true;
+        if(highestBidder != address(0)){
+            (bool success, ) = payable(seller).call{value: highestBid}("");
+            require(success, "Falha ao transferir fundos para o seller");
+        }
+        emit auctionEnded(highestBidder, highestBid);
+    }
 
     /**
      * @dev Função de leitura (view) para facilitar a consulta de todos os dados do leilão pelo Front-end de uma só vez
      * Passos esperados na implementação:
      * 1. Retornar seller, itemName, endTime, highestBidder, highestBid e ended
      */
-    // function getAuctionDetails() external view returns (...)
+    function getAuctionDetails() external view returns(address, string memory, uint256, address,uint256,bool){
+        return (seller, itemName, endTime, highestBidder, highestBid, ended);}
 }
