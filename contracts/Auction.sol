@@ -27,6 +27,7 @@ contract Auction {
     // Flag booleana (ended) para garantir que o encerramento ocorra apenas uma vez
     bool public ended;
 
+    mapping(address => uint256) public pendingReturns;
 
     // ==========================================
     // EVENTOS (Requisito 3)
@@ -34,11 +35,11 @@ contract Auction {
 
     // Evento emitido sempre que um novo lance válido supera o atual
     // Deve conter: endereço do novo licitante líder e o valor do lance
-    event switchHighestBid(address indexed highestBidder, uint indexed highestBid);
+    event SwitchHighestBid(address indexed highestBidder, uint indexed highestBid);
 
     // Evento emitido quando o leilão é finalizado
     // Deve conter: endereço do vencedor final e o valor arrematado
-    event auctionEnded(address indexed highestBidder, uint indexed highestBid);
+    event AuctionEnded(address indexed highestBidder, uint indexed highestBid);
     // ==========================================
     // MODIFIERS (Requisito 2)
     // ==========================================
@@ -98,18 +99,24 @@ contract Auction {
      * 4. Atualizar highestBidder com msg.sender e highestBid com msg.value
      * 5. Emitir o evento HighestBidIncreased
      */
-     function bid(address seller) external payable onlyBeforeEnd higherBid{
+     function bid() external payable onlyBeforeEnd higherBid{
         require(msg.sender!= seller, "Quem vende um produto se torna incapaz dar lances no mesmo.");
 
         address previousHighestBidder = highestBidder;
         uint256 previousHighestBid = highestBid;
-        if(highestBidder != address(0)){
-            (bool success, ) = payable( previousHighestBidder).call{value: previousHighestBid}("");
-             require(success, "Falha ao transferir fundos para o antigo highest bidder");
-        }
+
         highestBidder = msg.sender;
         highestBid = msg.value;
-        emit switchHighestBid(msg.sender, msg.value);
+
+        if(highestBidder != address(0)){
+            (bool success, ) = payable(previousHighestBidder).call{value: previousHighestBid, gas: 10000}("");
+            if (!success) {
+                pendingReturns[previousHighestBidder] += previousHighestBid;
+            }
+
+        }
+    
+        emit SwitchHighestBid(msg.sender, msg.value);
      }
 
     /**
@@ -128,7 +135,7 @@ contract Auction {
             (bool success, ) = payable(seller).call{value: highestBid}("");
             require(success, "Falha ao transferir fundos para o seller");
         }
-        emit auctionEnded(highestBidder, highestBid);
+        emit AuctionEnded(highestBidder, highestBid);
     }
 
     /**
@@ -138,4 +145,26 @@ contract Auction {
      */
     function getAuctionDetails() external view returns(address, string memory, uint256, address,uint256,bool){
         return (seller, itemName, endTime, highestBidder, highestBid, ended);}
+
+    /**
+     * @dev Permite o saque manual de lances superados cujo estorno automático falhou
+     * Passos esperados na implementação:
+     * 1. Armazenar o saldo pendente de msg.sender em uma variável local (uint256 amount)
+     * 2. Verificar se há saldo disponível para saque (require amount > 0)
+     * 3. Zerar o saldo em pendingReturns[msg.sender] (antes de transferir para evitar reentrância)
+     * 4. Transferir o valor (amount) para msg.sender usando .call
+     * 5. Se a transferência falhar (!success), restaurar o saldo original em pendingReturns[msg.sender] e reverter
+     */
+    function withdraw() external {
+        uint256 amount = pendingReturns[msg.sender];
+        require(amount > 0, "Nao ha saldo pendente para saque.");
+
+        pendingReturns[msg.sender] = 0;
+
+        (bool success, ) = payable(msg.sender).call{value: amount}("");
+        if (!success) {
+            pendingReturns[msg.sender] = amount;
+            revert("Falha ao transferir o saldo pendente.");
+        }
+    } 
 }
