@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
 import "./Auction.sol";
@@ -30,7 +31,7 @@ contract AuctionFactory {
 
     // Modifier para verificar se o endereço passado pertence a um leilão válido criado por este Factory
     modifier validAuction(address _auctionAddress) {
-        require(createdByFactory[_auctionAddress], "Esse leilão não foi criado por este Factory");
+        require(createdByFactory[_auctionAddress], "Esse leilao nao foi criado por este Factory");
         _;
     }
 
@@ -52,8 +53,8 @@ contract AuctionFactory {
      * 4. Emitir o evento AuctionCreated
      */
     function createAuction(string memory _itemName, uint256 _startingPrice, uint256 _durationInMinutes) external{
-        require(_durationInMinutes>0, "A duração deve ser maior que 0");
-        require(_startingPrice>0, "O preço inicial deve ser maior que 0");
+        require(_durationInMinutes>0, "A duracao deve ser maior que 0");
+        require(_startingPrice>0, "O preco inicial deve ser maior que 0");
 
         Auction newAuction = new Auction(payable(msg.sender), _itemName, _startingPrice, _durationInMinutes);
         address newAuctionAddress = address(newAuction);
