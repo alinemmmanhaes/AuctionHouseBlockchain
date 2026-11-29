@@ -108,7 +108,7 @@ contract Auction {
         highestBidder = msg.sender;
         highestBid = msg.value;
 
-        if(highestBidder != address(0)){
+        if(previousHighestBidder != address(0)){
             (bool success, ) = payable(previousHighestBidder).call{value: previousHighestBid, gas: 10000}("");
             if (!success) {
                 pendingReturns[previousHighestBidder] += previousHighestBid;
