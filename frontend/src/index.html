@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Martelo — leilões na Sepolia</title>
+
+  <!-- Fonte (opcional): se não carregar, o CSS cai para a fonte do sistema. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ============================ CABEÇALHO ============================ -->
+  <header class="top">
+    <div class="brand">
+      <h1>Martelo</h1>
+      <p>Leilões na rede Sepolia</p>
+    </div>
+
+    <div class="wallet">
+      <!-- Mostra se a carteira está na rede certa. Preenchido pelo app.js -->
+      <span id="net-chip" class="chip" hidden></span>
+      <button id="connect-btn" class="primary" type="button">Conectar carteira</button>
+    </div>
+  </header>
+
+  <!-- Aviso de configuração: aparece se FACTORY_ADDRESS não foi preenchido em config.js -->
+  <p id="config-warning" class="banner" role="alert" hidden>
+    Defina o endereço da AuctionFactory em <code>config.js</code> para carregar os leilões.
+  </p>
+
+  <main class="layout">
+
+    <!-- ======================= LISTA DE LEILÕES ======================= -->
+    <section aria-labelledby="auctions-title">
+      <h2 id="auctions-title">Leilões</h2>
+      <!-- Cada leilão vira um <article class="card"> criado pelo app.js -->
+      <div id="auction-list" class="list"></div>
+      <p id="empty-state" class="muted" hidden>Nenhum leilão criado ainda. Use o formulário para abrir o primeiro.</p>
+    </section>
+
+    <!-- ===================== COLUNA LATERAL ===================== -->
+    <aside>
+      <!-- Formulário que chama AuctionFactory.createAuction() -->
+      <section class="panel" aria-labelledby="create-title">
+        <h2 id="create-title">Novo leilão</h2>
+        <form id="create-form" novalidate>
+          <label for="item-name">Item</label>
+          <input id="item-name" type="text" maxlength="80" placeholder="Ex.: Notebook gamer" required />
+
+          <label for="start-price">Preço inicial (ETH)</label>
+          <input id="start-price" type="number" min="0" step="any" placeholder="1.0" required />
+
+          <label for="duration">Duração (minutos)</label>
+          <input id="duration" type="number" min="1" step="1" placeholder="10" required />
+
+          <button id="create-btn" class="primary" type="submit">Criar leilão</button>
+        </form>
+      </section>
+
+      <!-- Alimentado pelos EVENTOS dos contratos (requisito do projeto) -->
+      <section class="panel" aria-labelledby="log-title">
+        <h2 id="log-title">Atividade ao vivo</h2>
+        <ol id="event-log" class="log">
+          <li class="muted">Aguardando eventos dos contratos…</li>
+        </ol>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Mensagens de status/erro (aria-live: leitores de tela anunciam mudanças) -->
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- ORDEM IMPORTANTE: biblioteca -> config -> ABIs -> lógica -->
+  <!-- ethers v5 (mesma versão usada nos testes do Hardhat: ethers.utils.*) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+  <script src="config.js"></script>
+  <script src="abi.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
