@@ -369,7 +369,7 @@ function paintCard(card) {
 
   // Quais controles aparecem em cada estado
   ui.bidInput.hidden = ui.bidBtn.hidden = state !== "open";
-  ui.endBtn.hidden = state !== "closing";
+  ui.endBtn.hidden = state !== "closing" || !isSeller;
   ui.bidBtn.disabled = isSeller;                 // o contrato recusa lances do vendedor
   ui.bidInput.disabled = isSeller;
   ui.bidInput.placeholder = `> ${fmtEth(d.highestBid)} ETH`;
@@ -379,10 +379,12 @@ function paintCard(card) {
   ui.withdrawBtn.textContent = `Sacar ${fmtEth(card.pending)} ETH`;
 
   // Dica contextual
-  ui.hint.textContent = state !== "open" ? ""
-    : isSeller ? "Você é o vendedor deste leilão e não pode dar lances."
-    : !account ? "Conecte a carteira ao dar o primeiro lance."
-    : "";
+  ui.hint.textContent =
+    state === "closing" && !isSeller ? "Aguardando o vendedor encerrar o leilão."
+      : state !== "open" ? ""
+      : isSeller ? "Você é o vendedor deste leilão e não pode dar lances."
+      : !account ? "Conecte a carteira ao dar o primeiro lance."
+      : "";
 
   // Rodapé: vendedor e link para o contrato no Etherscan
   ui.meta.replaceChildren(

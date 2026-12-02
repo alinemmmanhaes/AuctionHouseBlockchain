@@ -38,8 +38,8 @@
       ]
     },
     "/home/aline/AuctionHouseBlockchain/contracts/AuctionFactory.sol": {
-      "lastModificationDate": 1795971228712,
-      "contentHash": "14f2c2e90a0493aaa70555f957e214d9",
+      "lastModificationDate": 1796177141427,
+      "contentHash": "20ecce21c6d711573c5ed5b29dcc931c",
       "sourceName": "contracts/AuctionFactory.sol",
       "solcConfig": {
         "version": "0.8.20",

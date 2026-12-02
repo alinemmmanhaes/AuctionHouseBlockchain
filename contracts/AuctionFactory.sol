@@ -73,6 +73,7 @@ contract AuctionFactory {
      * 3. Chamar a função endAuction() no contrato filho
      */
     function resolveAuction(address _auctionAddress) external validAuction(_auctionAddress){
+        require(Auction(_auctionAddress).seller() == msg.sender, "Apenas o criador do leilao pode encerra-lo.");
         Auction(_auctionAddress).endAuction();
     }
 

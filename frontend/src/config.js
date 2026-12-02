@@ -9,7 +9,7 @@ window.CONFIG = {
   // Preenchido AUTOMATICAMENTE por scripts/deploy.js a cada deploy (não precisa editar à mão).
   // Os contratos Auction (filhos) NÃO entram aqui: o front-end os descobre
   // sozinho chamando getDeployedAuctions() na Factory.
-  FACTORY_ADDRESS: "0xD1aDD7c646AD22d3B16e8982C2D152615F52C92d",
+  FACTORY_ADDRESS: "0x892F15e1C99DD27415721208FbBb38F6CEE97820",
 
   // Sepolia: chainId 11155111 (decimal) = 0xaa36a7 (hexadecimal).
   // A MetaMask usa a versão hexadecimal nos pedidos de troca de rede.

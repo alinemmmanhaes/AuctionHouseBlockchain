@@ -157,16 +157,22 @@ describe("Auction contract", function () {
     it("Should revert if called directly instead of through AuctionFactory", async function () {
       await time.increase(DURATION_MINUTES * 60 + 1);
 
-      // Tenta chamar `endAuction` diretamente de uma EOA (stranger), violando o modifier `onlyFactory`
       await expect(auction.connect(stranger).endAuction()).to.be.revertedWith(
         "Somente o Action Factory pode estabeler contato."
       );
     });
 
-    it("Should revert if called before endTime", async function () {
-      // Tenta encerrar o leilão via Factory enquanto o prazo ainda está ativo (viola `onlyAfterEnd`)
+    it("Should revert if called by someone other than the seller", async function () {
+      await time.increase(DURATION_MINUTES * 60 + 1);
+
       await expect(
-        auctionFactory.resolveAuction(auction.address)
+        auctionFactory.connect(stranger).resolveAuction(auction.address)
+      ).to.be.revertedWith("Apenas o criador do leilao pode encerra-lo.");
+    });
+
+    it("Should revert if called before endTime", async function () {
+      await expect(
+        auctionFactory.connect(seller).resolveAuction(auction.address)
       ).to.be.revertedWith(
         "Somente permitido  encerrar o leilao apos o horario de encerramento dele."
       );
@@ -174,14 +180,13 @@ describe("Auction contract", function () {
 
     it("Should transfer highestBid to seller and emit AuctionEnded", async function () {
       const winningBid = ethers.utils.parseEther("2.5");
-      // Registra um lance vencedor
       await auction.connect(bidder1).bid({ value: winningBid });
 
-      // Avança o relógio para após o término do leilão
       await time.increase(DURATION_MINUTES * 60 + 1);
 
-      // Encerra via Factory: verifica emissão de `AuctionEnded` e transferência dos 2.5 ETH do contrato para o seller
-      await expect(auctionFactory.resolveAuction(auction.address))
+      await expect(
+        auctionFactory.connect(seller).resolveAuction(auction.address)
+      )
         .to.emit(auction, "AuctionEnded")
         .withArgs(bidder1.address, winningBid)
         .and.to.changeEtherBalances(
@@ -189,16 +194,15 @@ describe("Auction contract", function () {
           [winningBid, winningBid.mul(-1)]
         );
 
-      // Confirma que a flag `ended` foi marcada como verdadeira
       expect(await auction.ended()).to.equal(true);
     });
 
     it("Should end cleanly with zero transfer if no bids were placed", async function () {
-      // Avança o relógio sem que nenhum lance tenha sido dado
       await time.increase(DURATION_MINUTES * 60 + 1);
 
-      // O encerramento deve ocorrer sem erro, emitindo `AddressZero` como vencedor
-      await expect(auctionFactory.resolveAuction(auction.address))
+      await expect(
+        auctionFactory.connect(seller).resolveAuction(auction.address)
+      )
         .to.emit(auction, "AuctionEnded")
         .withArgs(ethers.constants.AddressZero, STARTING_PRICE);
 
@@ -208,12 +212,11 @@ describe("Auction contract", function () {
     it("Should revert if endAuction is called more than once", async function () {
       await time.increase(DURATION_MINUTES * 60 + 1);
 
-      // Primeiro encerramento válido
-      await auctionFactory.resolveAuction(auction.address);
+      await auctionFactory.connect(seller).resolveAuction(auction.address);
 
-      // Segunda tentativa deve falhar no `require(!ended)`, impedindo execução duplicada
-      await expect(auctionFactory.resolveAuction(auction.address)).to.be
-        .reverted;
+      await expect(
+        auctionFactory.connect(seller).resolveAuction(auction.address)
+      ).to.be.reverted;
     });
   });
 

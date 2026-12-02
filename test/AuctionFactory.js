@@ -110,8 +110,8 @@ describe("AuctionFactory contract", function () {
       // Avança o relógio da blockchain local em 10 minutos + 1 segundo para ultrapassar o `endTime`
       await time.increase(DURATION_MINUTES * 60 + 1);
 
-      // Aciona o encerramento através da Factory (que possui permissão `onlyFactory` no filho)
-      await expect(auctionFactory.resolveAuction(auctionAddress)).to.not.be.reverted;
+      // Aciona o encerramento conectado como seller (criador do leilão) através da Factory
+      await expect(auctionFactory.connect(seller).resolveAuction(auctionAddress)).to.not.be.reverted;
 
       // Verifica diretamente no contrato filho se a flag `ended` foi alterada para true
       expect(await auction.ended()).to.be.true;
