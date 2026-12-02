@@ -6,10 +6,10 @@
  * ========================================================================== */
 window.CONFIG = {
   // Endereço do contrato AuctionFactory depois do deploy na Sepolia.
-  // Pegue-o na saída do seu script de deploy do Hardhat (ex.: "AuctionFactory deployed to: 0x...").
+  // Preenchido AUTOMATICAMENTE por scripts/deploy.js a cada deploy (não precisa editar à mão).
   // Os contratos Auction (filhos) NÃO entram aqui: o front-end os descobre
   // sozinho chamando getDeployedAuctions() na Factory.
-  FACTORY_ADDRESS: "0x0000000000000000000000000000000000000000",
+  FACTORY_ADDRESS: "0xD1aDD7c646AD22d3B16e8982C2D152615F52C92d",
 
   // Sepolia: chainId 11155111 (decimal) = 0xaa36a7 (hexadecimal).
   // A MetaMask usa a versão hexadecimal nos pedidos de troca de rede.

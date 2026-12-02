@@ -35,6 +35,22 @@ async function main() {
   saveFrontendFiles(auctionFactory);
 }
 
+function updateFrontendConfig(address) {
+  const fs = require("fs");
+  const configPath = path.join(__dirname, "..", "frontend", "src", "config.js");
+  const content = fs.readFileSync(configPath, "utf8");
+
+  // Troca só o valor entre aspas na linha FACTORY_ADDRESS: "0x..."
+  const regex = /(FACTORY_ADDRESS:\s*")[^"]*(")/;
+  if (!regex.test(content)) {
+    console.warn("Não encontrei FACTORY_ADDRESS em config.js; atualize manualmente.");
+    return;
+  }
+
+  fs.writeFileSync(configPath, content.replace(regex, `$1${address}$2`));
+  console.log("config.js atualizado com FACTORY_ADDRESS =", address);
+}
+
 function saveFrontendFiles(auctionFactory) {
   const fs = require("fs");
   // Define o diretório de destino onde o front-end lerá os metadados dos contratos
@@ -50,6 +66,10 @@ function saveFrontendFiles(auctionFactory) {
     path.join(contractsDir, "contract-address.json"),
     JSON.stringify({ AuctionFactory: auctionFactory.address }, undefined, 2)
   );
+
+  // Atualiza automaticamente o FACTORY_ADDRESS em frontend/src/config.js,
+  // que é o arquivo que o front-end realmente lê (ele não lê o JSON acima)
+  updateFrontendConfig(auctionFactory.address);
 
   // Lê o artefato compilado do AuctionFactory (contém ABI + bytecode) e salva para o front-end
   const FactoryArtifact = artifacts.readArtifactSync("AuctionFactory");
